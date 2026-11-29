@@ -1,7 +1,4 @@
-"""Music domain models.
-
-Start with TODO(MUSIC-1) in ``docs/music-todo.md``.
-"""
+"""Music domain models."""
 
 from dataclasses import dataclass
 

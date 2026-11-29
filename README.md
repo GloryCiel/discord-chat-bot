@@ -20,9 +20,9 @@
 src/
 ├─ bot/         # Discord 앱 생성과 명령어 동기화
 ├─ cogs/        # Discord 명령어와 이벤트
-├─ services/    # AI 세션 및 음악 재생 유스케이스
+├─ services/    # AI 대화 세션 및 음악 재생 유스케이스
 ├─ integrations/ # Groq·yt-dlp 등 외부 API 어댑터
-├─ ai/          # Groq 대화 처리
+├─ domain/      # 음악 트랙 등 공용 모델
 ├─ config/      # 환경변수 설정
 └─ utils/       # 로깅과 메시지 유틸리티
 ```
@@ -77,7 +77,7 @@ yt-dlp는 예외로, 컨테이너가 시작될 때마다 최신 버전을 자동
 ## Synology Container Manager
 
 1. 저장소 파일을 NAS의 프로젝트 폴더에 복사합니다.
-2. `.env`와 `secrets/gcp-service-account.json`을 준비합니다.
+2. `.env`를 준비합니다.
 3. `compose.yaml`로 Container Manager 프로젝트를 생성합니다.
 
 `main.py`와 `src`는 컨테이너에 읽기 전용으로 마운트됩니다. Python 코드만 수정한

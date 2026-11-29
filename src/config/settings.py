@@ -1,8 +1,7 @@
 """Environment-backed application settings."""
 
-from dataclasses import dataclass
 import os
-from typing import Optional
+from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
@@ -14,13 +13,9 @@ class DiscordSettings:
 
 @dataclass(frozen=True)
 class AiSettings:
-    groq_api_key: Optional[str]
+    groq_api_key: str | None
     model: str
     system_prompt: str
-
-    @property
-    def enabled(self) -> bool:
-        return bool(self.groq_api_key)
 
 
 class Settings:
@@ -42,6 +37,7 @@ class Settings:
                 "for detail.",
             ),
         )
+
     def validate(self) -> None:
         if not self.discord.token:
             raise ValueError("Discord token is required")

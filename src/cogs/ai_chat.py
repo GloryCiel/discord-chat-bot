@@ -4,20 +4,12 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from src.config.settings import AiSettings
 from src.services.chat_sessions import ChatSessionKey, ChatSessionManager
 from src.utils.discord_messages import split_message
 
 
 class AiChatCog(commands.Cog):
-    def __init__(
-        self,
-        bot: commands.Bot,
-        settings: AiSettings,
-        sessions: ChatSessionManager,
-    ):
-        self.bot = bot
-        self.settings = settings
+    def __init__(self, sessions: ChatSessionManager):
         self.sessions = sessions
 
     @staticmethod
@@ -26,7 +18,7 @@ class AiChatCog(commands.Cog):
 
     @app_commands.command(name="chat", description="AI와의 대화를 시작합니다")
     async def chat(self, interaction: discord.Interaction) -> None:
-        if not self.settings.enabled:
+        if not self.sessions.enabled:
             await interaction.response.send_message(
                 "AI 채팅이 비활성화되어 있습니다. 관리자에게 GROQ_API_KEY 설정을 요청하세요.",
                 ephemeral=True,
@@ -45,7 +37,7 @@ class AiChatCog(commands.Cog):
         key = self._key(
             interaction.guild_id, interaction.channel_id, interaction.user.id
         )
-        if await self.sessions.stop(key):
+        if self.sessions.stop(key):
             message = (
                 "AI와의 대화가 종료되었습니다. 다시 시작하려면 /chat을 입력하세요."
             )
@@ -62,12 +54,12 @@ class AiChatCog(commands.Cog):
             message.channel.id,
             message.author.id,
         )
-        if not self.sessions.is_active(key):
+        session = self.sessions.get(key)
+        if session is None:
             return
 
-        handler = self.sessions.get_handler(key)
         async with message.channel.typing():
-            response = await handler.process_message(message.content)
+            response = await session.reply(message.content)
             for index, chunk in enumerate(split_message(response)):
                 if index == 0:
                     await message.reply(chunk)

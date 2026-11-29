@@ -17,7 +17,7 @@ class SettingsTests(unittest.TestCase):
 
         load_dotenv_mock.assert_called_once_with()
         self.assertEqual(settings.discord.token, "discord-token")
-        self.assertTrue(settings.ai.enabled)
+        self.assertEqual(settings.ai.groq_api_key, "groq-key")
 
     @patch("src.config.settings.load_dotenv")
     def test_requires_discord_token(self, load_dotenv_mock) -> None:

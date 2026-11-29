@@ -121,8 +121,6 @@ class GuildMusicPlayer:
         async with self.lock:
             return QueueSnapshot(current=self.current, queued=tuple(self.queue))
 
-    # TODO(MUSIC-8): Add an idle-disconnect task.
-
 
 class MusicService:
     """Coordinate players without depending on slash-command responses."""

@@ -2,8 +2,21 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-from src.bot.bot import DiscordBot
+from src.bot.bot import DiscordBot, build_chat_client
 from src.config.settings import AiSettings, DiscordSettings
+from src.integrations.groq_client import GroqChatClient
+
+
+class BuildChatClientTests(unittest.TestCase):
+    def test_no_api_key_disables_ai_chat(self) -> None:
+        settings = AiSettings(None, "test-model", "test-prompt")
+
+        self.assertIsNone(build_chat_client(settings))
+
+    def test_api_key_selects_groq(self) -> None:
+        settings = AiSettings("test-key", "test-model", "test-prompt")
+
+        self.assertIsInstance(build_chat_client(settings), GroqChatClient)
 
 
 class BotCommandTests(unittest.IsolatedAsyncioTestCase):

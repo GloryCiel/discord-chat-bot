@@ -1,7 +1,6 @@
 """Discord application bootstrap and command synchronization."""
 
 import logging
-from typing import Optional
 
 import discord
 from discord.ext import commands
@@ -9,14 +8,22 @@ from discord.ext import commands
 from src.cogs.ai_chat import AiChatCog
 from src.cogs.general import GeneralCog
 from src.cogs.music import MusicCog
-from src.config.settings import Settings
+from src.config.settings import AiSettings, Settings
+from src.integrations.groq_client import GroqChatClient
 from src.integrations.media_extractor import YtDlpMediaExtractor
-from src.services.chat_sessions import ChatSessionManager
+from src.services.chat_sessions import ChatCompletionClient, ChatSessionManager
 from src.services.music import MusicService
 
 
+def build_chat_client(settings: AiSettings) -> ChatCompletionClient | None:
+    """Return the configured AI provider, or None when AI chat is disabled."""
+    if not settings.groq_api_key:
+        return None
+    return GroqChatClient(settings.groq_api_key, settings.model)
+
+
 class DiscordBot(commands.Bot):
-    def __init__(self, settings: Settings, intents: Optional[discord.Intents] = None):
+    def __init__(self, settings: Settings, intents: discord.Intents | None = None):
         if intents is None:
             intents = discord.Intents.default()
             intents.message_content = True
@@ -31,11 +38,13 @@ class DiscordBot(commands.Bot):
         self.logger = logging.getLogger(__name__)
         self._synced_guild_ids: set[int] = set()
 
-        self.chat_sessions = ChatSessionManager(settings.ai)
+        self.chat_sessions = ChatSessionManager(
+            build_chat_client(settings.ai), settings.ai.system_prompt
+        )
         self.music_service = MusicService(YtDlpMediaExtractor())
 
     async def setup_hook(self) -> None:
-        await self.add_cog(AiChatCog(self, self.settings.ai, self.chat_sessions))
+        await self.add_cog(AiChatCog(self.chat_sessions))
         await self.add_cog(GeneralCog(self))
         await self.add_cog(MusicCog(self.music_service))
 

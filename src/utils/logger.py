@@ -3,12 +3,11 @@ Logging utility implementation
 """
 
 import logging
-from typing import Optional
 from pathlib import Path
 
 
 def setup_logger(
-    name: str, log_file: Optional[Path] = None, level: int = logging.INFO
+    name: str, log_file: Path | None = None, level: int = logging.INFO
 ) -> logging.Logger:
     """
     Set up and configure logger
