@@ -3,10 +3,13 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    # Why: Container Manager's "Build" reuses an image that already exists, so
+    # a changed Dockerfile or requirements.txt was silently skipped. This makes
+    # every Build rebuild the image; unchanged steps come from the cache.
+    pull_policy: build
     container_name: discord-chat-bot
     restart: unless-stopped
     env_file:
       - .env
-    volumes:
-      - ./main.py:/app/main.py:ro
-      - ./src:/app/src:ro
+    # Why no source mounts: the image already holds main.py and src. Mounting
+    # them let new code run on an old image's packages and crash on import.
