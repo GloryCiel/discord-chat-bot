@@ -3,6 +3,7 @@ Main entry point for the Discord bot
 """
 
 import asyncio
+
 from src.bot.bot import DiscordBot
 from src.config.settings import Settings
 from src.utils.logger import setup_logger
