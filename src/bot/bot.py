@@ -1,6 +1,8 @@
 """Discord application bootstrap and command synchronization."""
 
 import logging
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import discord
 from discord.ext import commands
@@ -9,17 +11,44 @@ from src.cogs.ai_chat import AiChatCog
 from src.cogs.general import GeneralCog
 from src.cogs.music import MusicCog
 from src.config.settings import AiSettings, Settings
+from src.domain.chat import ChatCompletionClient
+from src.integrations.claude_client import ClaudeChatClient
 from src.integrations.groq_client import GroqChatClient
 from src.integrations.media_extractor import YtDlpMediaExtractor
-from src.services.chat_sessions import ChatCompletionClient, ChatSessionManager
+from src.services.chat_fallback import FallbackChatClient
+from src.services.chat_rate_limit import UserRateLimiter
+from src.services.chat_sessions import ChatSessionManager
 from src.services.music import MusicService
+
+logger = logging.getLogger(__name__)
 
 
 def build_chat_client(settings: AiSettings) -> ChatCompletionClient | None:
-    """Return the configured AI provider, or None when AI chat is disabled."""
-    if not settings.groq_api_key:
-        return None
-    return GroqChatClient(settings.groq_api_key, settings.model)
+    """Return Claude backed by Groq, whichever one has a key, or None."""
+    claude = (
+        ClaudeChatClient(settings.anthropic_api_key, settings.claude_model)
+        if settings.anthropic_api_key
+        else None
+    )
+    groq = (
+        GroqChatClient(settings.groq_api_key, settings.groq_model)
+        if settings.groq_api_key
+        else None
+    )
+    if claude and groq:
+        logger.info(
+            "AI chat uses Claude (%s) with Groq (%s) as its backup",
+            settings.claude_model,
+            settings.groq_model,
+        )
+        return FallbackChatClient(claude, groq, fallback_name="Groq")
+    if claude:
+        logger.info("AI chat uses Claude (%s)", settings.claude_model)
+    elif groq:
+        logger.info("AI chat uses Groq (%s)", settings.groq_model)
+    else:
+        logger.info("AI chat is off: no ANTHROPIC_API_KEY or GROQ_API_KEY")
+    return claude or groq
 
 
 class DiscordBot(commands.Bot):
@@ -38,13 +67,17 @@ class DiscordBot(commands.Bot):
         self.logger = logging.getLogger(__name__)
         self._synced_guild_ids: set[int] = set()
 
+        timezone = ZoneInfo(settings.ai.timezone)
         self.chat_sessions = ChatSessionManager(
-            build_chat_client(settings.ai), settings.ai.system_prompt
+            build_chat_client(settings.ai),
+            settings.ai.system_prompt,
+            clock=lambda: datetime.now(timezone),
         )
+        self.chat_rate_limiter = UserRateLimiter(settings.ai.user_messages_per_minute)
         self.music_service = MusicService(YtDlpMediaExtractor())
 
     async def setup_hook(self) -> None:
-        await self.add_cog(AiChatCog(self.chat_sessions))
+        await self.add_cog(AiChatCog(self.chat_sessions, self.chat_rate_limiter))
         await self.add_cog(GeneralCog(self))
         await self.add_cog(MusicCog(self.music_service))
 

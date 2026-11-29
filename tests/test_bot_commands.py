@@ -4,25 +4,46 @@ from unittest.mock import AsyncMock
 
 from src.bot.bot import DiscordBot, build_chat_client
 from src.config.settings import AiSettings, DiscordSettings
+from src.integrations.claude_client import ClaudeChatClient
 from src.integrations.groq_client import GroqChatClient
+from src.services.chat_fallback import FallbackChatClient
+
+
+def make_ai_settings(
+    anthropic_api_key: str | None = None, groq_api_key: str | None = None
+) -> AiSettings:
+    return AiSettings(
+        anthropic_api_key=anthropic_api_key,
+        claude_model="claude-test",
+        groq_api_key=groq_api_key,
+        groq_model="groq-test",
+        system_prompt="test-prompt",
+        timezone="Asia/Seoul",
+        user_messages_per_minute=10,
+    )
 
 
 class BuildChatClientTests(unittest.TestCase):
     def test_no_api_key_disables_ai_chat(self) -> None:
-        settings = AiSettings(None, "test-model", "test-prompt")
+        self.assertIsNone(build_chat_client(make_ai_settings()))
 
-        self.assertIsNone(build_chat_client(settings))
+    def test_both_keys_select_claude_backed_by_groq(self) -> None:
+        client = build_chat_client(make_ai_settings("claude-key", "groq-key"))
 
-    def test_api_key_selects_groq(self) -> None:
-        settings = AiSettings("test-key", "test-model", "test-prompt")
+        self.assertIsInstance(client, FallbackChatClient)
 
-        self.assertIsInstance(build_chat_client(settings), GroqChatClient)
+    def test_one_key_selects_that_provider_alone(self) -> None:
+        claude = build_chat_client(make_ai_settings(anthropic_api_key="claude-key"))
+        groq = build_chat_client(make_ai_settings(groq_api_key="groq-key"))
+
+        self.assertIsInstance(claude, ClaudeChatClient)
+        self.assertIsInstance(groq, GroqChatClient)
 
 
 class BotCommandTests(unittest.IsolatedAsyncioTestCase):
     async def test_setup_registers_expected_commands(self) -> None:
         settings = SimpleNamespace(
-            ai=AiSettings(None, "test-model", "test-prompt"),
+            ai=make_ai_settings(),
             discord=DiscordSettings("test-token"),
         )
         bot = DiscordBot(settings)

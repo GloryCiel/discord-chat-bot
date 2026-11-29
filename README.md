@@ -1,6 +1,7 @@
 # Discord Chat Bot
 
-개인 Discord 서버에서 사용하는 Groq AI 챗봇이자 음악 재생 봇입니다.
+개인 Discord 서버에서 사용하는 AI 챗봇이자 음악 재생 봇입니다. AI 채팅은 Claude로
+답하고, Claude를 쓸 수 없을 때는 Groq로 넘어갑니다.
 
 ## 명령어
 
@@ -20,9 +21,9 @@
 src/
 ├─ bot/         # Discord 앱 생성과 명령어 동기화
 ├─ cogs/        # Discord 명령어와 이벤트
-├─ services/    # AI 대화 세션 및 음악 재생 유스케이스
-├─ integrations/ # Groq·yt-dlp 등 외부 API 어댑터
-├─ domain/      # 음악 트랙 등 공용 모델
+├─ services/    # AI 대화 세션·요청 제한·대체 AI 전환, 음악 재생 유스케이스
+├─ integrations/ # Claude·Groq·yt-dlp 등 외부 API 어댑터
+├─ domain/      # AI 답변, 음악 트랙 등 공용 모델
 ├─ config/      # 환경변수 설정
 └─ utils/       # 로깅과 메시지 유틸리티
 ```
@@ -36,13 +37,39 @@ Discord Cog는 입력과 응답만 담당하고, 실제 기능 흐름은 `servic
 ```env
 DISCORD_TOKEN=your_discord_bot_token
 
+# AI 채팅: 키가 둘 다 있으면 Claude가 기본, Groq가 대체입니다.
+# 하나만 있으면 그것만 쓰고, 둘 다 없으면 AI 채팅이 꺼집니다.
+ANTHROPIC_API_KEY=your_anthropic_api_key
 GROQ_API_KEY=your_groq_api_key
-GROQ_MODEL=qwen/qwen3.6-27b
-# AI_SYSTEM_PROMPT=optional_custom_prompt
 
+# 아래는 선택 사항이며, 적힌 값이 기본값입니다.
+# CLAUDE_MODEL=claude-sonnet-5-5
+# GROQ_MODEL=qwen/qwen3.6-27b
+# AI_SYSTEM_PROMPT=optional_custom_prompt
+# AI_TIMEZONE=Asia/Seoul
+# AI_USER_MESSAGES_PER_MINUTE=10
 ```
 
 `.env`는 Git에 커밋하지 않습니다.
+
+## AI 채팅 동작
+
+- **Claude에서 Groq로 전환**: Claude 호출이 실패하면 그 답변은 Groq가 대신합니다.
+  크레딧 소진, 지출 한도 도달, 잘못된 API 키처럼 다시 시도해도 안 되는 문제면
+  1시간 동안 Claude를 건너뛰고 Groq만 쓴 뒤 다시 Claude를 시도합니다. Groq가 답한
+  메시지에는 `Groq 모델로 답변했습니다`라는 작은 문구가 붙습니다.
+- **거절된 요청**: Claude가 안전상의 이유로 답변을 거절한 요청은 Groq로 넘기지 않고
+  답변할 수 없다고 안내합니다. 일부 거절은 Anthropic 서버가 자체적으로 다른 Claude
+  모델로 다시 시도합니다(server-side fallback).
+- **현재 시각**: 각 메시지 앞에 보낸 시각(`AI_TIMEZONE` 기준)을 붙여 AI에 전달하므로
+  오늘 날짜와 시각을 알고 답합니다.
+- **요청 제한**: 한 사용자가 1분에 `AI_USER_MESSAGES_PER_MINUTE`개까지만 AI에 보낼 수
+  있습니다. 넘으면 한 번 안내한 뒤 무시합니다. `0`이면 제한하지 않습니다.
+- **대화 기록**: 주고받은 대화를 15쌍까지 기억하고, 넘으면 최근 10쌍만 남깁니다.
+  봇을 재시작하면 모든 대화가 종료됩니다.
+- **글자 없는 메시지**: 사진이나 스티커만 보낸 메시지는 무시합니다.
+- **사용량 확인**: Claude가 답할 때마다 사용한 토큰 수가 로그에 남습니다
+  (`Claude reply from ...`).
 
 ## 로컬 실행
 

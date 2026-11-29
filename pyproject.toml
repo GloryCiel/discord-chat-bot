@@ -4,8 +4,10 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "aiohttp>=3.9.1",
+    "anthropic>=2.14.0",
     "discord-py[voice]>=2.3.2",
     "groq>=0.23.0",
     "python-dotenv>=1.0.0",
+    "tzdata>=2026.6",
     "yt-dlp>=2026.7.4",
 ]
