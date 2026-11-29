@@ -46,13 +46,30 @@ GROQ_MODEL=qwen/qwen3.6-27b
 
 ## 로컬 실행
 
-Python 3.12 환경을 권장합니다.
+패키지와 Python 버전은 [uv](https://docs.astral.sh/uv/)로 관리합니다. Python 3.12는
+`.python-version`에 고정되어 있으며 uv가 필요하면 자동으로 내려받습니다.
 
 ```bash
-python -m venv .venv
-pip install -r requirements.txt
-python main.py
+uv sync
+uv run python main.py
 ```
+
+### 패키지 추가·변경
+
+패키지 목록은 `pyproject.toml`, 정확한 버전은 `uv.lock`에 기록됩니다. Docker 이미지는
+`requirements.txt`로 설치하므로, 패키지를 바꾼 뒤에는 `requirements.txt`도 다시
+만들어야 합니다.
+
+```bash
+uv add <패키지>                     # 추가 (제거는 uv remove <패키지>)
+uv lock --upgrade-package yt-dlp    # 특정 패키지만 최신으로
+uv export --no-hashes --no-dev --format requirements-txt -o requirements.txt
+```
+
+yt-dlp는 예외로, 컨테이너가 시작될 때마다 최신 버전을 자동으로 설치합니다. YouTube
+재생이 갑자기 안 되면 컨테이너를 재시작하면 됩니다. 설치에 실패하면(인터넷 문제 등)
+`requirements.txt`에 고정된 버전으로 그대로 실행됩니다. 로컬에서는 가끔
+`uv lock --upgrade-package yt-dlp`로 올려 줍니다.
 
 음악 재생에는 시스템 FFmpeg가 필요합니다. Docker 이미지에는 FFmpeg가 자동으로
 설치됩니다.
@@ -71,7 +88,7 @@ python main.py
 ## 테스트
 
 ```bash
-python -m unittest discover -s tests -v
+uv run python -m unittest discover -s tests -v
 ```
 
 ## License

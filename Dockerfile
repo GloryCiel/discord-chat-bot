@@ -21,4 +21,7 @@ RUN useradd --create-home --uid 10001 botuser \
 
 USER botuser
 
-CMD ["python", "main.py"]
+# Why at startup: YouTube changes break older yt-dlp releases often, so every container start
+# installs the latest one into the user site, which Python loads ahead of the pinned copy.
+# If PyPI is unreachable the bot still starts with the pinned version.
+CMD ["sh", "-c", "python -m pip install --user --upgrade --quiet --no-cache-dir --disable-pip-version-check --no-warn-script-location --timeout 10 --retries 1 yt-dlp || echo 'yt-dlp update failed; using pinned version'; exec python main.py"]
