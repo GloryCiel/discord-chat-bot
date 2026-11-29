@@ -120,6 +120,6 @@ uv run python -m unittest discover -s tests -v
 
 ## License
 
-Copyright (c) 2024 Gloryciel
+Copyright (c) 2025-2026 GloryCiel
 
-All rights reserved. This project is proprietary and confidential. Unauthorized copying, distribution, or use without explicit permission from the author is prohibited.
+All rights reserved. The source is public for reference only. Copying, distribution, or use without the author's permission is not allowed.
