@@ -11,3 +11,9 @@ dependencies = [
     "tzdata>=2026.6",
     "yt-dlp>=2026.7.4",
 ]
+
+[tool.uv]
+# Why: davey 0.2 moved the voice key switch into prepare_transition() and
+# execute_transition(), which discord.py 2.7.1 never calls, so listeners hear
+# nothing. Remove this once discord.py supports davey 0.2.
+constraint-dependencies = ["davey<0.2"]

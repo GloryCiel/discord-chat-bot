@@ -28,7 +28,7 @@ certifi==2026.11.20
     #   httpx
 cffi==2.1.1
     # via pynacl
-davey==0.2.0
+davey==0.1.7
     # via discord-py
 discord-py==2.7.1
     # via discord-chat-bot
